@@ -1,0 +1,8 @@
+appId: com.qatraining.rnapp
+---
+
+- tapOn: 
+    id: "tabs.settings"
+- tapOn: "Log out"
+- assertVisible: 
+    id: "login.submitButton"

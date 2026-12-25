@@ -1,0 +1,16 @@
+{
+  "platformName": "Android",
+  "appium:deviceName": "Google Pixel 9 Emulator",
+  "appium:platformVersion": "16.0",
+  "appium:automationName": "UiAutomator2",
+  "appium:appPackage": "com.qatraining.rnapp",
+  "appium:appActivity": "com.qatraining.rnapp.MainActivity",
+  "appium:appWaitActivity": "*",
+  "appium:app": "storage:filename=debug-app.apk",
+  "sauce:options": {
+    "build": "appium-build-maestro",
+    "name": "Android Training App with Maestro",
+    "appiumVersion": "2.11.0",
+    "deviceOrientation": "PORTRAIT"
+  }
+}

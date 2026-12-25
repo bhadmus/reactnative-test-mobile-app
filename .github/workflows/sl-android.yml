@@ -1,0 +1,20 @@
+name: Android Maestro Test Setup
+
+on: [push, pull_request]
+env:
+  SAUCE_HUB: ${{ secrets.SAUCE_HUB }}
+
+jobs:
+    maestro-android-test:
+        runs-on: macos-latest
+        steps:
+        - uses: actions/checkout@v7
+        - name: Set up Maestro Runner
+          uses: actions/setup-node@v7
+
+        - name: Install dependencies
+          run: npm install -g maestro-runner
+
+        - name: Run Maestro Android Test
+          working-directory: tests
+          run:  npx maestro-runner --driver appium --appium-url "$SAUCE_HUB"  --caps ./sauce-android.json ./android/android.yml

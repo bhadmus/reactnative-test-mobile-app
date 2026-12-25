@@ -1,0 +1,19 @@
+{
+  "platformName": "iOS",
+  "appium:deviceName": "iPhone.*",
+  "appium:platformVersion": "^(18|27).*",
+  "appium:automationName": "XCUITest",
+  "appium:app": "storage:filename=QaTrainingApp.ipa",
+  "appium:iosInstallPause": 5000,
+  "appium:appLaunchStateTimeoutSec": 120,
+  "appium:settings": {
+    "waitForIdleTimeout": 3000,
+    "animationCoolOffTimeout": 2
+  },
+  "sauce:options": {
+    "build": "maestro-ios-simulator",
+    "appiumVersion": "latest",
+    "name": "Maestro iOS Test Training App",
+    "deviceOrientation": "PORTRAIT"
+  }
+}
