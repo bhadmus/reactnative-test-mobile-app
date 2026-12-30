@@ -95,14 +95,14 @@ Day one uses the debug APK already in this repository, `android/debug-app.apk`. 
    ```
 
    Expected: Simulator is open and the device shows as Booted. Use an iPhone name that `simctl list` actually prints if `iPhone 16` is missing.
-2. Unzip the release zip. Expected: you have a folder named `QaTrainingApp.app`. That name is the Xcode product name. The icon label is `QA Training app, designed by Ademola Bhadmus`.
+2. On an Apple Silicon Mac, use the prebuilt simulator app at `ios/distribution/QaTrainingApp.app`. It is arm64-only. On an Intel Mac, build an x86_64 simulator app by following the Intel instructions under "Building from source" below. Expected: you have an app bundle built for your Mac's simulator architecture.
 3. The simulator must already be booted.
 
    ```bash
-   xcrun simctl install booted QaTrainingApp.app
+   xcrun simctl install booted ios/distribution/QaTrainingApp.app
    ```
 
-   Expected: the command finishes without an error and the app icon appears in the simulator. Building the iOS app is not part of this path.
+   On Intel, replace the path with `ios/build/intel-simulator/Build/Products/Release-iphonesimulator/QaTrainingApp.app`. Expected: the command finishes without an error and the app icon appears in the simulator.
 
 ## Log in, then return to a known state
 
@@ -192,15 +192,80 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 On Windows, a project path as long as `Documents\TutorialProjects\Mobile\react-native` can make the native build fail with "Filename longer than 260 characters" or "build.ninja still dirty". Copy the repo to a short folder such as `C:\r` and run the same Gradle command there. Expected: `BUILD SUCCESSFUL`, and the APK contains `assets/index.android.bundle`.
 
-iOS:
+iOS simulator app for an Intel Mac:
 
-```bash
-cd ios && pod install && cd ..
-xcodebuild -workspace ios/QaTrainingApp.xcworkspace -scheme QaTrainingApp -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath ios/build
-xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/QaTrainingApp.app
-```
+1. Confirm that `node -v` is 22.13 or newer and that Xcode is 26 or newer. Xcode 26 requires macOS Sequoia 15.6 or newer. See [Apple's Xcode system requirements](https://developer.apple.com/xcode/system-requirements/). Expected: `xcodebuild -version` reports a supported Xcode.
+2. From the repo root, point React Native's Xcode build script to the Node executable in your current shell. This creates a local ignored setting; do not commit it.
 
-Expected: the simulator install finishes without an error.
+   ```bash
+   printf 'export NODE_BINARY=%s\n' "$(command -v node)" > ios/.xcode.env.local
+   npm ci
+   cd ios && pod install && cd ..
+   ```
+
+   Expected: npm and CocoaPods finish without errors.
+3. Build an x86_64 simulator app:
+
+   ```bash
+   xcodebuild -workspace ios/QaTrainingApp.xcworkspace \
+     -scheme QaTrainingApp \
+     -configuration Release \
+     -sdk iphonesimulator \
+     -destination 'generic/platform=iOS Simulator' \
+     -derivedDataPath ios/build/intel-simulator \
+     CODE_SIGNING_ALLOWED=NO \
+     IPHONEOS_DEPLOYMENT_TARGET=15.1 \
+     ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES \
+     build
+   ```
+
+   Expected: `BUILD SUCCEEDED`. The `.app` is at `ios/build/intel-simulator/Build/Products/Release-iphonesimulator/QaTrainingApp.app`. Check that its executable is for Intel with `lipo -archs ios/build/intel-simulator/Build/Products/Release-iphonesimulator/QaTrainingApp.app/QaTrainingApp`; it should print `x86_64`.
+4. With an iOS simulator booted, install the build:
+
+   ```bash
+   xcrun simctl install booted ios/build/intel-simulator/Build/Products/Release-iphonesimulator/QaTrainingApp.app
+   ```
+
+   Expected: the app appears in the simulator. This `.app` is for an Intel simulator; it is not an iPhone-installable app.
+
+Create an iPhone IPA from a Mac (including Intel):
+
+1. An `.ipa` is for a physical iPhone, not a simulator. In Xcode, open `ios/QaTrainingApp.xcworkspace`, select the `QaTrainingApp` target, and set a bundle identifier that is unique to you. Under **Signing & Capabilities**, enable **Automatically manage signing** and select your own Apple developer team. The project’s default identifier and team belong to the course owner. These are local signing settings; do not include them in a commit. Expected: Xcode shows no signing or provisioning errors for your device/team.
+2. From the repo root, replace `YOUR_TEAM_ID` with your own Apple team ID, then archive for an iPhone:
+
+   ```bash
+   xcodebuild -workspace ios/QaTrainingApp.xcworkspace \
+     -scheme QaTrainingApp \
+     -configuration Release \
+     -destination 'generic/platform=iOS' \
+     -archivePath ios/build/QaTrainingApp.xcarchive \
+     IPHONEOS_DEPLOYMENT_TARGET=15.1 \
+     DEVELOPMENT_TEAM=YOUR_TEAM_ID \
+     CODE_SIGN_STYLE=Automatic \
+     -allowProvisioningUpdates \
+     archive
+   ```
+
+   Expected: `ARCHIVE SUCCEEDED`. Xcode may ask you to sign in or register your iPhone for development provisioning.
+3. Copy the export-options template to the ignored build folder and put your team ID in it. Use your own copy; do not overwrite or commit the course template.
+
+   ```bash
+   cp ios/ipa/ExportOptions.plist ios/build/ExportOptions.plist
+   /usr/libexec/PlistBuddy -c 'Set :teamID YOUR_TEAM_ID' ios/build/ExportOptions.plist
+   ```
+
+   Expected: the copied plist contains your team ID.
+4. Export the IPA:
+
+   ```bash
+   xcodebuild -exportArchive \
+     -archivePath ios/build/QaTrainingApp.xcarchive \
+     -exportPath ios/build/ipa \
+     -exportOptionsPlist ios/build/ExportOptions.plist \
+     -allowProvisioningUpdates
+   ```
+
+   Expected: `EXPORT SUCCEEDED` and an `.ipa` under `ios/build/ipa/`. A development-signed IPA can only be installed on devices included in its provisioning profile. For wider student distribution, use TestFlight or another appropriately provisioned distribution method. The device IPA contains iPhone code and can be built from either Intel or Apple Silicon; it is not an Intel simulator build.
 
 Repeat the "you are ready" checks from the README. Expected: Login, no red screen, the reset link returns to Login, and the student account shows `Item 001`. If the app asks for Metro, the local build is the wrong one. Uninstall it and install `android/debug-app.apk` again.
 
